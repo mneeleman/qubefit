@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qubefit"
+authors = [
+    { name = "Marcel Neeleman", email = "neeleman@mpia.de" }
+]
+description = "Qubefit Software"
+readme = "README.md"
+requires-python = ">=3.7"
+license = { text = "MIT" }
+dynamic = ["version"]
+dependencies = ["numpy"]
+    # Add your actual runtime library dependencies here (e.g., "numpy", "scipy")
+
+[project.urls]
+Homepage = "https://github.com/mneeleman/qubefit"
+
+[project.scripts]
+qfgui = "qubefit.scripts.qfgui:main"
+qubemom = "qubefit.scripts.qubemom:main"
+
+[tool.setuptools]
+packages = ["qubefit"]
+# include-package_data = true
+
+[tool.setuptools.dynamic]
+version = {attr = "qubefit.__version__"}
+
+[tool.setuptools.package-data]
+qubefit = ["data/**/*", "*.rst", "*.txt", "*.yaml"]
