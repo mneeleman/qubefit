@@ -902,6 +902,9 @@ def __get_lnprob__(residual, **kwargs):
     by this to get the log likelihood funtion:
 
     -0.5 * ChiSquared / Nyquist, where Nyquist = kernelarea / (4 / ln(2))
+    NOTE 12/3/2026: have modified this factor for simplicity (and more realistic uncertainties) to 
+    a simple factor of 2 (i.e., there are two indepedent measurements per beam area, which is 
+    probably more conservative.
     """
     # the bootstrap methods
     if kwargs['probmethod'] == 'BootKS' or kwargs['probmethod'] == 'BootChiSq':
@@ -943,7 +946,8 @@ def __get_lnprob__(residual, **kwargs):
             # chisq = np.sum(np.square(residualsample) / variancesample)
             chisq = np.sum(np.square(residualsample) / variancesample +
                            np.log(2 * np.pi * variancesample))
-            nyquist = kwargs['kernelarea'] * np.log(2) / 4
+            # nyquist = kwargs['kernelarea'] * np.log(2) / 4
+            nyquist = kwargs['beam_area'] / 2.
             lnprob = -0.5 * chisq / nyquist
         else:
             raise ValueError('Probability method not defined.')
