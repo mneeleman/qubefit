@@ -542,10 +542,10 @@ class QubeFit(Qube):
         # calculate the chi-squared value
         chisq = np.sum(np.square(residualsample) / variancesample)
         if adjust_for_kernel:
-            chisq = chisq / (self.kernelarea * np.log(2) / np.pi)
+            chisq = chisq / (self.kernelarea / 2.)
         if reduced:
             if adjust_for_kernel:
-                indep_samples = len(residualsample) / (self.kernelarea * np.log(2) / np.pi)
+                indep_samples = len(residualsample) / (self.kernelarea / 2.)
             else:
                 indep_samples = len(residualsample)
             dof = indep_samples - len(self.mcmcpar)
@@ -699,12 +699,6 @@ class QubeFit(Qube):
             Number of walkers in the emcee process
         nsteps: INT
             Number of steps in the emcee process
-        sampling: INT
-            Number of approximate measurments per beam.
-            The default value is 2.
-        regular: TUPLE
-            Tuple that specified the center of the regular grid.
-            The default is the center of the data array.
         rms: FLOAT
             Noise rms of the image. If set to none, the rms will be calculated
             from the input image.
@@ -737,14 +731,11 @@ class QubeFit(Qube):
                           'please use get_slice to select the channel and try again')
         self.load_initialparameters(initpar)
         self.create_gaussiankernel(lsf_sigma=None, kernelsize=4)
-        self.kernel = self.kernel
         if rms is None:
             self.variance = np.full_like(self.data, self.calculate_sigma() ** 2)
         else:
             self.variance = np.full_like(self.data, rms ** 2)
-        if regular is None:
-            regular = (int(self.data.shape[1] / 2), int(self.data.shape[0] / 2))
-        self.create_maskarray(sampling=sampling, regular=regular, sigma=sigma, nblobs=nblobs)
+        self.create_maskarray(sigma=sigma, nblobs=nblobs)
         kwargs = {'mcmcmap': self.mcmcmap, 'data': self.data, 'initpar': initpar,
                   'beam_area': self.beam['BAREA_PIX'], 'par': self.par,
                   'kernel': self.kernel, 'variance': self.variance, 'maskarray': self.maskarray,
@@ -1044,18 +1035,19 @@ def __get_2dposterior__(mcmc_pars, **kwargs):
     prior_lnprob = __get_priorlnprob__(mcmc_pars, **kwargs)
     if not np.isfinite(prior_lnprob):
         return prior_lnprob
-    # update the parameters
-    __update_parameters__(mcmc_pars, **kwargs)
-    # create the model and sample
-    model = eval(kwargs['2dmodelname'])(**kwargs)
-    model_sample = model[np.where(kwargs['maskarray'])] * 1E3
-    data_sample = kwargs['data'][np.where(kwargs['maskarray'])] * 1E3
-    variance_sample = kwargs['variance'][np.where(kwargs['maskarray'])] * 1E6
-    # calculate the log-likelihood
-    ln_chisq = np.nansum(np.square(data_sample - model_sample) / variance_sample + np.log(2 * np.pi * variance_sample))
-    nyquist = kwargs['beam_area'] * np.log(2) / 4
-    lnprob = -0.5 * ln_chisq / nyquist
-    return lnprob + prior_lnprob
+    else:
+        # update the parameters
+        __update_parameters__(mcmc_pars, **kwargs)
+        # create the model and sample
+        model = eval(kwargs['2dmodelname'])(**kwargs)
+        model_sample = model[np.where(kwargs['maskarray'])]
+        data_sample = kwargs['data'][np.where(kwargs['maskarray'])]
+        variance_sample = kwargs['variance'][np.where(kwargs['maskarray'])]
+        # calculate the log-likelihood
+        ln_chisq = np.nansum(np.square(data_sample - model_sample) / variance_sample + np.log(2 * np.pi * variance_sample))
+        nyquist = kwargs['beam_area'] / 2.
+        lnprob = -0.5 * ln_chisq / nyquist
+        return lnprob
 
 
 def __gaussian2d__(**kwargs):
